@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CALCULANT1 — Calculadora de Áreas (ha y m²)</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb; --accent:#22c55e; --border:#1f2937; }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+    .wrap{max-width:980px;margin:24px auto;padding:16px}
+    h1{font-size:1.6rem;margin:.2rem 0 1rem 0}
+    p.sub{color:var(--muted);margin:.2rem 0 1.2rem 0}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:720px){.grid-2{grid-template-columns:1fr 1fr}}
+    label{font-size:.9rem;color:var(--muted)}
+    input,select,button{width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1220; color:var(--text); outline:none; font-size:1rem}
+    input:focus,select:focus{border-color:#334155}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{cursor:pointer; user-select:none; transition:.15s; border:1px solid var(--border)}
+    .btn.primary{background:linear-gradient(180deg,#16a34a,#15803d); border-color:#064e3b}
+    .btn.secondary{background:#0b1220}
+    .btn.warn{background:#1f2937}
+    .btn.danger{background:linear-gradient(180deg,#ef4444,#b91c1c); border-color:#7f1d1d}
+    .btn:hover{filter:brightness(1.05)}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .result{background:#0b1220;border:1px dashed #2a3547;padding:12px;border-radius:10px}
+    table{width:100%; border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;font-size:.95rem}
+    th{color:#9fb0c2}
+    .small{font-size:.9rem;color:var(--muted)}
+    .right{display:flex;justify-content:flex-end}
+    .pill{display:inline-block;background:#0b1220;border:1px solid var(--border);padding:4px 8px;border-radius:999px;font-size:.8rem;color:#9fb0c2}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CALCULANT1 — Calculadora de Áreas (ha ⇄ m², formato mixto)</h1>
+  <p class="sub">Convierte, suma y copia resultados en formato <span class="mono">X ha + yyyy m²</span> (yyyy siempre 4 dígitos). Funciona sin conexión.</p>
+
+  <div class="card">
+    <h2>1) Conversión rápida</h2>
+    <div class="grid grid-2">
+      <div>
+        <label for="inputText">Entrada (detecta “ha”, “m²/m2” o “X ha + yyyy m²”)</label>
+        <input id="inputText" placeholder="Ejemplos: 2 ha + 345 m²  |  123,5 m²  |  0.6789 ha" />
+      </div>
+      <div>
+        <label for="hintUnit">Si NO indicas unidad en el texto, usar:</label>
+        <select id="hintUnit">
+          <option value="auto">Detectar automáticamente</option>
+          <option value="ha">Hectáreas (decimales)</option>
+          <option value="m2">Metros cuadrados</option>
+          <option value="mixed">Mixto: X ha + yyyy m²</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button id="btnConvert" class="btn primary">Convertir</button>
+      <button id="btnAdd" class="btn secondary">Agregar a la lista</button>
+      <button id="btnClearInput" class="btn warn">Limpiar entrada</button>
+    </div>
+
+    <div id="convertOutput" class="result" style="margin-top:12px; display:none"></div>
+  </div>
+
+  <div class="card">
+    <h2>2) Lista de áreas</h2>
+    <div class="small">Agrega varios valores y obtén la sumatoria total. Todo se calcula en m² enteros.</div>
+    <div style="margin:10px 0" class="row">
+      <button id="btnCopyList" class="btn secondary">Copiar lista (mixto)</button>
+      <button id="btnClearList" class="btn danger">Vaciar lista</button>
+      <span class="pill" id="persistInfo">Modo sin conexión activo</span>
+    </div>
+
+    <div style="overflow:auto">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Original</th>
+            <th>m²</th>
+            <th>ha (4 dec)</th>
+            <th>Mixto (X ha + yyyy m²)</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+        <tfoot>
+          <tr>
+            <th colspan="2">TOTAL</th>
+            <th id="sumM2">0</th>
+            <th id="sumHa" class="mono">0.0000 ha</th>
+            <th id="sumMixed" class="mono">0 ha + 0000 m²</th>
+            <th class="right"><button id="btnCopyTotal" class="btn primary">Copiar total</button></th>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <p class="small">Sugerencia: pega valores como <code>1.2345 ha</code>, <code>3456 m²</code> o <code>3 ha + 0050 m²</code>.</p>
+</div>
+
+<script>
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+function normalizeNumStr(str){let s=(str||"").toString().trim();s=s.replace(/m²/gi,'m2');s=s.replace(/\s+/g,' ');return s;}
+function parseAutoToSqm(input,hintUnit='auto'){
+  const raw=normalizeNumStr(input); if(!raw) throw new Error('Entrada vacía.');
+  const mx=raw.match(/^\s*(\d+)\s*ha\s*(?:\+)?\s*(\d{1,5})\s*m2\s*$/i);
+  if(mx){let ha=parseInt(mx[1],10);let rem=parseInt(mx[2],10); if(rem<0) rem=0; if(rem>=10000){ha+=Math.floor(rem/10000); rem=rem%10000;} return ha*10000+rem;}
+  const hasHa=/ha\b/i.test(raw); const hasM2=/\bm2\b/i.test(raw);
+  const numMatch=raw.replace(/[^\d,.\-]/g,'').trim(); if(!numMatch) throw new Error('No se encontró un número válido.');
+  let s=numMatch; const hasComma=s.includes(','); const hasDot=s.includes('.');
+  if(hasComma && hasDot){const lastComma=s.lastIndexOf(','); const lastDot=s.lastIndexOf('.'); if(lastComma>lastDot){s=s.replace(/\./g,''); s=s.replace(',', '.');} else {s=s.replace(/,/g,'');}}
+  else if(hasComma && !hasDot){s=s.replace(',', '.');}
+  const val=Number(s); if(!Number.isFinite(val)) throw new Error('Número inválido.');
+  if(hasHa || (!hasM2 && hintUnit==='ha')){const sqm=Math.round(val*10000); if(sqm<0) throw new Error('Área negativa no permitida.'); return sqm;}
+  if(hasM2 || (!hasHa && hintUnit==='m2')){const sqm=Math.round(val); if(sqm<0) throw new Error('Área negativa no permitida.'); return sqm;}
+  if(hintUnit==='mixed'){throw new Error('Seleccionaste "Mixto" pero no detecté el patrón X ha + yyyy m².');}
+  if(Number.isInteger(val)){const sqm=Math.round(val); if(sqm<0) throw new Error('Área negativa no permitida.'); return sqm;}
+  else {const sqm=Math.round(val*10000); if(sqm<0) throw new Error('Área negativa no permitida.'); return sqm;}
+}
+function toHaDecimalString(sqm){return (sqm/10000).toFixed(4)+' ha';}
+function toMixedString(sqm){const ha=Math.floor(sqm/10000); const rem=sqm%10000; const remStr=String(rem).padStart(4,'0'); return `${ha} ha + ${remStr} m²`;}
+function formatThousands(n){return n.toLocaleString('es-CO');}
+async function copyText(str){try{await navigator.clipboard.writeText(str);return true;}catch(e){const ta=document.createElement('textarea'); ta.value=str; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); return true;}}
+const state={items:[],counter:1};
+function renderTable(){const tbody=document.getElementById('tbody'); tbody.innerHTML=''; let total=0; state.items.forEach((it,idx)=>{total+=it.sqm; const tr=document.createElement('tr'); tr.innerHTML=`<td>${idx+1}</td><td class="mono">${it.original}</td><td class="mono">${formatThousands(it.sqm)}</td><td class="mono">${toHaDecimalString(it.sqm)}</td><td class="mono">${toMixedString(it.sqm)}</td><td><button class="btn secondary" data-action="copyrow" data-id="${it.id}">Copiar</button> <button class="btn danger" data-action="del" data-id="${it.id}">Eliminar</button></td>`; tbody.appendChild(tr);}); document.getElementById('sumM2').textContent=formatThousands(total); document.getElementById('sumHa').textContent=toHaDecimalString(total); document.getElementById('sumMixed').textContent=toMixedString(total);} 
+function addItem(original, sqm){state.items.push({ id: String(Date.now())+'_'+(state.counter++), original, sqm }); renderTable();}
+function clearList(){state.items=[]; state.counter=1; renderTable();}
+const inputText=document.getElementById('inputText'); const hintUnit=document.getElementById('hintUnit'); const out=document.getElementById('convertOutput');
+
+document.getElementById('btnConvert').addEventListener('click', ()=>{
+  try{
+    const sqm = parseAutoToSqm(inputText.value, hintUnit.value);
+    const haStr = toHaDecimalString(sqm);
+    const mxStr = toMixedString(sqm);
+    const m2Str = formatThousands(sqm) + ' m²';
+
+    out.style.display = 'block';
+    out.innerHTML = `
+      <div class="grid grid-2">
+        <div>
+          <div class="small">Metros cuadrados</div>
+          <div class="mono">${m2Str}</div>
+        </div>
+        <div>
+          <div class="small">Hectáreas (4 dec)</div>
+          <div class="mono">${haStr}</div>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <div class="small">Formato mixto (copiable)</div>
+        <div class="row">
+          <div class="mono" style="flex:1">${mxStr}</div>
+          <button class="btn primary" id="btnCopyMixed">Copiar mixto</button>
+          <button class="btn secondary" id="btnCopyHa">Copiar ha</button>
+          <button class="btn secondary" id="btnCopyM2">Copiar m²</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnCopyMixed').onclick = ()=>copyText(mxStr);
+    document.getElementById('btnCopyHa').onclick = ()=>copyText(haStr);
+    document.getElementById('btnCopyM2').onclick = ()=>copyText(m2Str.replace(/\s/g,''));
+  }catch(err){
+    out.style.display = 'block';
+    out.innerHTML = `<span style="color:#fda4af">⚠️ ${err.message}</span>`;
+  }
+});
+
+document.getElementById('btnAdd').addEventListener('click', ()=>{
+  try{
+    const sqm = parseAutoToSqm(inputText.value, hintUnit.value);
+    addItem(inputText.value.trim() || '(entrada)', sqm);
+    inputText.select();
+  }catch(err){
+    out.style.display = 'block';
+    out.innerHTML = `<span style=\"color:#fda4af\">⚠️ ${err.message}</span>`;
+  }
+});
+
+document.getElementById('btnClearInput').addEventListener('click', ()=>{
+  inputText.value = '';
+  out.style.display = 'none';
+  out.innerHTML = '';
+});
+
+document.getElementById('tbody').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.getAttribute('data-id');
+  const action = btn.getAttribute('data-action');
+  const it = state.items.find(x=>x.id===id);
+  if(!it) return;
+
+  if(action==='copyrow'){
+    copyText(toMixedString(it.sqm));
+  } else if(action==='del'){
+    const idx = state.items.findIndex(x=>x.id===id);
+    if(idx>=0){ state.items.splice(idx,1); renderTable(); }
+  }
+});
+
+document.getElementById('btnCopyTotal').addEventListener('click', ()=>{
+  const totalSqm = state.items.reduce((a,b)=>a+b.sqm,0);
+  copyText(toMixedString(totalSqm));
+});
+
+document.getElementById('btnCopyList').addEventListener('click', ()=>{
+  if(state.items.length===0){ copyText(''); return; }
+  const lines = state.items.map((it,idx)=> `${idx+1}. ${toMixedString(it.sqm)}`);
+  copyText(lines.join('\n'));
+});
+
+document.getElementById('btnClearList').addEventListener('click', ()=>{
+  if(confirm('¿Vaciar toda la lista?')) clearList();
+});
+
+// Inicial
+renderTable();
+
+// Registrar Service Worker para modo offline
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./service-worker.js');
+  });
+}
+</script>
+</body>
+</html>
