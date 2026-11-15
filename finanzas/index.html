@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cobrador — Finanzas personales</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --field:#0b1220; --muted:#94a3b8; --text:#e5e7eb; --accent:#22c55e; --bad:#f87171; --warn:#fbbf24; --info:#60a5fa; --border:#1f2937; }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+    .wrap{max-width:980px;margin:0 auto;padding:16px}
+    header.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0 12px}
+    h1{font-size:1.4rem;margin:0}
+    h2{font-size:1.1rem;margin:0 0 12px}
+    h3{font-size:1rem;margin:16px 0 8px}
+    p{margin:.3rem 0 .8rem}
+    .muted,.small{color:var(--muted)} .small{font-size:.88rem}
+    nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:16px;padding-bottom:4px}
+    nav button{flex:0 0 auto;width:auto;background:var(--field);border:1px solid var(--border);color:var(--muted);padding:9px 14px;border-radius:999px;font-size:.95rem;cursor:pointer}
+    nav button.on{background:#14532d;border-color:#166534;color:#fff}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px}
+    .grid{display:grid;gap:12px}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    @media(min-width:720px){.grid-2{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:repeat(3,1fr)}.kpis{grid-template-columns:repeat(4,1fr)}}
+    .kpi{background:var(--field);border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}
+    .kpi b{display:block;font-size:1.25rem;margin-top:4px;overflow-wrap:anywhere}
+    label{font-size:.88rem;color:var(--muted);display:block;margin-bottom:4px}
+    input,select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--field);color:var(--text);outline:none;font-size:1rem;font-family:inherit}
+    input:focus,select:focus{border-color:#334155}
+    input[type=checkbox]{width:auto}
+    .btn{cursor:pointer;width:auto}
+    .btn.primary{background:linear-gradient(180deg,#16a34a,#15803d);border-color:#064e3b}
+    .btn.danger{background:linear-gradient(180deg,#ef4444,#b91c1c);border-color:#7f1d1d}
+    .btn.mini{padding:4px 9px;font-size:.85rem;border-radius:8px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .scroll{overflow-x:auto}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid var(--border);text-align:left;font-size:.92rem;vertical-align:middle}
+    th{color:#9fb0c2;font-weight:600;white-space:nowrap}
+    td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+    td select{padding:5px 8px;font-size:.88rem;min-width:130px}
+    .pos{color:var(--accent)} .neg{color:var(--bad)}
+    .alert{display:flex;gap:10px;padding:10px 12px;border-radius:10px;background:var(--field);border:1px solid var(--border);border-left:4px solid var(--info);margin-bottom:8px}
+    .alert.bad{border-left-color:var(--bad)} .alert.warn{border-left-color:var(--warn)} .alert.ok{border-left-color:var(--accent)}
+    .alert b{display:block}
+    .bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:10px;align-items:center;margin:6px 0;font-size:.92rem}
+    .track{background:var(--field);border-radius:999px;height:12px;overflow:hidden;position:relative}
+    .fill{height:100%;border-radius:999px;background:var(--info)}
+    .fill.g{background:var(--accent)} .fill.r{background:var(--bad)} .fill.y{background:var(--warn)}
+    .mark{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.8}
+    .trend{display:flex;gap:10px;align-items:flex-end;height:140px;margin-top:8px}
+    .trend .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0}
+    .trend .cols{flex:1;display:flex;gap:3px;align-items:flex-end;width:100%;justify-content:center}
+    .trend .cols i{display:block;width:40%;max-width:22px;border-radius:4px 4px 0 0;min-height:2px}
+    .pill{display:inline-block;background:var(--field);border:1px solid var(--border);padding:3px 8px;border-radius:999px;font-size:.8rem;color:#9fb0c2}
+    .drop{border:2px dashed #334155;border-radius:12px;padding:22px;text-align:center}
+    pre{white-space:pre-wrap;background:var(--field);padding:10px;border-radius:8px;font-size:.78rem;max-height:260px;overflow:auto}
+    .hide{display:none!important}
+    @media print{
+      :root{--bg:#fff;--card:#fff;--field:#f3f4f6;--text:#111;--muted:#555;--border:#ddd}
+      nav,.btn,.noprint{display:none!important}
+      .card{break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Cobrador</h1>
+      <div class="small">Tus finanzas, a partir de tus extractos. Los datos no salen de este dispositivo.</div>
+    </div>
+    <div class="row noprint">
+      <select id="month" aria-label="Mes" style="width:auto"></select>
+    </div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="view"></main>
+  <input type="file" id="file" class="hide" multiple accept=".pdf,.csv,.txt,application/pdf,text/csv">
+  <input type="file" id="backupFile" class="hide" accept=".json,application/json">
+</div>
+<script src="vendor/pdf.min.js"></script>
+<script src="parser.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js');
+</script>
+</body>
+</html>
