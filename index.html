@@ -114,8 +114,8 @@ function parseAutoToSqm(input,hintUnit='auto'){
   const raw=normalizeNumStr(input); if(!raw) throw new Error('Entrada vacía.');
   const mx=raw.match(/^\s*(\d+)\s*ha\s*(?:\+)?\s*(\d{1,5})\s*m2\s*$/i);
   if(mx){let ha=parseInt(mx[1],10);let rem=parseInt(mx[2],10); if(rem<0) rem=0; if(rem>=10000){ha+=Math.floor(rem/10000); rem=rem%10000;} return ha*10000+rem;}
-  const hasHa=/ha\b/i.test(raw); const hasM2=/\bm2\b/i.test(raw);
-  const numMatch=raw.replace(/[^\d,.\-]/g,'').trim(); if(!numMatch) throw new Error('No se encontró un número válido.');
+  const hasHa=/ha\b/i.test(raw); const hasM2=/m2\b/i.test(raw);
+  const numMatch=raw.replace(/m2\b/gi,'').replace(/[^\d,.\-]/g,'').trim(); if(!numMatch) throw new Error('No se encontró un número válido.');
   let s=numMatch; const hasComma=s.includes(','); const hasDot=s.includes('.');
   if(hasComma && hasDot){const lastComma=s.lastIndexOf(','); const lastDot=s.lastIndexOf('.'); if(lastComma>lastDot){s=s.replace(/\./g,''); s=s.replace(',', '.');} else {s=s.replace(/,/g,'');}}
   else if(hasComma && !hasDot){s=s.replace(',', '.');}

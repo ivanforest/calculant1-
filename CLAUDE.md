@@ -29,8 +29,4 @@ All markup, CSS and JavaScript are in `index.html`.
 
 ## Service worker
 
-`service-worker.js` is cache-first with no revalidation. After changing any cached file, bump the cache name `calculant1-classic-v1` in **both** places it appears (install and activate), or installed users keep the old version. Add new assets to the `addAll` list.
-
-## Known bug
-
-Plain `m²` input is misread: `²` is normalized to `2`, and the number extraction then keeps the 2 from `m2`. `3456 m²` gives 34562 and `100 m2` gives 1002. Inputs without a unit, in ha, or in the mixed format are not affected.
+`service-worker.js` is cache-first with no revalidation. After changing any cached file, bump the cache name `calculant1-classic-v2` in **both** places it appears (install and activate), or installed users keep the old version. Add new assets to the `addAll` list.

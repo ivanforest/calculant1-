@@ -1,7 +1,7 @@
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open('calculant1-classic-v1').then((cache) => cache.addAll([
+    caches.open('calculant1-classic-v2').then((cache) => cache.addAll([
       './',
       './index.html',
       './manifest.json',
@@ -13,7 +13,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e)=>{
   e.waitUntil(
-    caches.keys().then(keys=>Promise.all(keys.filter(k=>k!=='calculant1-classic-v1').map(k=>caches.delete(k))))
+    caches.keys().then(keys=>Promise.all(keys.filter(k=>k!=='calculant1-classic-v2').map(k=>caches.delete(k))))
   );
 });
 
